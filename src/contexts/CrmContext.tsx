@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { PropsWithChildren } from 'react'
+import pb from '@/lib/pocketbase/client'
 import { useRealtime } from '@/hooks/use-realtime'
 import {
   listActivities,
@@ -27,6 +28,20 @@ import type {
 
 const CrmContext = createContext<CrmData | null>(null)
 
+/**
+ * Carrega uma coleção de forma isolada: se uma listagem falhar (rede,
+ * regra de acesso, token ainda não válido), só ela fica vazia — as demais
+ * carregam normalmente e o loading é encerrado de todo modo.
+ */
+async function loadOne<T>(loader: () => Promise<T[]>, fallback: T[]): Promise<T[]> {
+  try {
+    const items = await loader()
+    return Array.isArray(items) ? items : fallback
+  } catch {
+    return fallback
+  }
+}
+
 export function CrmProvider({ children }: PropsWithChildren) {
   const [stages, setStages] = useState<Stage[]>([])
   const [contacts, setContacts] = useState<Contact[]>([])
@@ -51,15 +66,15 @@ export function CrmProvider({ children }: PropsWithChildren) {
       nextActivities,
       nextUsers,
     ] = await Promise.all([
-      listStages(),
-      listContacts(),
-      listEmpresas(),
-      listDeals(),
-      listOrders(),
-      listReferrals(),
-      listAgendaEvents(),
-      listActivities(),
-      listUsers(),
+      loadOne(listStages, []),
+      loadOne(listContacts, []),
+      loadOne(listEmpresas, []),
+      loadOne(listDeals, []),
+      loadOne(listOrders, []),
+      loadOne(listReferrals, []),
+      loadOne(listAgendaEvents, []),
+      loadOne(listActivities, []),
+      loadOne(listUsers, []),
     ])
     setStages(nextStages)
     setContacts(nextContacts)
@@ -75,6 +90,17 @@ export function CrmProvider({ children }: PropsWithChildren) {
 
   useEffect(() => {
     refresh().catch(() => setLoading(false))
+  }, [refresh])
+
+  // Re-fetch completo quando a sessão autentica (login direto por URL ou pós-login):
+  // garante que as coleções carreguem na primeira renderização do app.
+  useEffect(() => {
+    const unsubscribe = pb.authStore.onChange((token, record) => {
+      if (token && record) {
+        refresh().catch(() => {})
+      }
+    })
+    return unsubscribe
   }, [refresh])
 
   useRealtime<Deal>('deals', () => {

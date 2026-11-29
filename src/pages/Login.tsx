@@ -7,7 +7,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { extractFieldErrors, getErrorMessage } from '@/lib/pocketbase/errors'
 
 export default function Login() {
-  const { user, login } = useAuth()
+  const { user, loading, login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [email, setEmail] = useState('teste@direto.app')
@@ -16,7 +16,7 @@ export default function Login() {
   const [general, setGeneral] = useState('')
   const [busy, setBusy] = useState(false)
 
-  if (user) return <Navigate to="/ask" replace />
+  if (user && !loading) return <Navigate to="/ask" replace />
 
   async function submit(event: React.FormEvent) {
     event.preventDefault()

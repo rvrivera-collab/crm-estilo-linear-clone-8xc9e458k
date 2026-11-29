@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { PropsWithChildren } from 'react'
+import pb from '@/lib/pocketbase/client'
 import { useRealtime } from '@/hooks/use-realtime'
 import { listConversations } from '@/services/ask'
 import type { AskConversation } from '@/types/crm'
@@ -28,6 +29,13 @@ export function AskProvider({ children }: PropsWithChildren) {
   }, [])
   useEffect(() => {
     refreshConversations().catch(() => {})
+  }, [refreshConversations])
+  // Re-fetch das conversas quando a sessão autentica (login direto ou pós-login)
+  useEffect(() => {
+    const unsubscribe = pb.authStore.onChange((token) => {
+      if (token) refreshConversations().catch(() => {})
+    })
+    return unsubscribe
   }, [refreshConversations])
   useRealtime<AskConversation>('ask_conversations', () => {
     refreshConversations().catch(() => {})

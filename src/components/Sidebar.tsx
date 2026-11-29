@@ -88,7 +88,9 @@ const productsNav = [{ to: '/produtos', label: 'Produtos', icon: Package }]
 // Campanhas: gestão de campanhas (cadastro) e formulários de captação de leads.
 const campaignsNav = [
   { to: '/campanhas', label: 'Campanhas', icon: Megaphone },
-  { to: '/captura', label: 'Formulários de Captação', icon: LayoutTemplate },
+  // /captura é a rota PÚBLICA do formulário (LeadCapture, fora do CRM).
+  // Dentro do app, a gestão dos formulários fica em /formularios.
+  { to: '/formularios', label: 'Formulários de Captação', icon: LayoutTemplate },
 ]
 
 export function Sidebar({
